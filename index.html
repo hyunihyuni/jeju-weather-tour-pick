@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>날씨 따라 고르는 제주 관광 픽!</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col justify-between">
+
+    <header class="bg-emerald-600 text-white py-6 shadow-md">
+        <div class="max-w-xl mx-auto px-4 text-center">
+            <h1 class="text-2xl font-bold">🍊 날씨 따라 고르는 제주 관광 픽!</h1>
+            <p class="text-sm text-emerald-100 mt-1">실시간 날씨에 맞는 지역별 장소를 고르고, 취향 저격 픽을 시작해보세요!</p>
+        </div>
+    </header>
+
+    <main class="max-w-xl mx-auto px-4 py-8 w-full flex-grow flex flex-col justify-center">
+        
+        <!-- [페이지 1] 실시간 날씨 지도 탐색 및 지역 선택 -->
+        <div id="page-1" class="w-full">
+            <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 mb-6">
+                <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                    <span id="sync-badge" class="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-full border border-emerald-200">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        기상청 실시간 연동 중
+                    </span>
+                    <span id="update-time" class="text-[11px] text-slate-400">날씨 수신 중...</span>
+                </div>
+
+                <h2 class="text-center text-lg font-semibold text-slate-700 mb-1">🗺️ 제주 지역별 실시간 날씨 지도</h2>
+                <p class="text-center text-xs text-slate-400 mb-5">원하시는 지역을 클릭하여 탐색을 시작하세요.</p>
+
+                <!-- 십자가 형태의 제주 지역 배치도 -->
+                <div class="grid grid-cols-3 gap-3 max-w-sm mx-auto text-center relative">
+                    <div></div>
+                    <div onclick="playClickSound(); selectRegion('북부')" class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl cursor-pointer hover:bg-emerald-100 transition shadow-sm">
+                        <div class="text-xs font-bold text-emerald-800">북부 (제주시)</div>
+                        <div id="weather-north" class="text-base font-semibold mt-1">🔄 확인중...</div>
+                    </div>
+                    <div></div>
+
+                    <div onclick="playClickSound(); selectRegion('서부')" class="p-3 bg-amber-50 border border-amber-200 rounded-xl cursor-pointer hover:bg-amber-100 transition shadow-sm">
+                        <div class="text-xs font-bold text-amber-800">서부 (애월/한림)</div>
+                        <div id="weather-west" class="text-base font-semibold mt-1">🔄 확인중...</div>
+                    </div>
+                    
+                    <!-- 한라산 중심부 (세련된 토스트 알림 연동) -->
+                    <div class="relative flex justify-center items-center">
+                        <div id="hallasan-tooltip" class="hidden absolute -top-12 z-20 w-44 bg-slate-800 text-white text-[11px] font-medium py-1.5 px-2.5 rounded-2xl shadow-lg border border-slate-700 transition-opacity duration-300 pointer-events-none opacity-0">
+                            🏔️ 주변 4대 지역을 골라주세요!
+                            <div class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-slate-800 rotate-45"></div>
+                        </div>
+
+                        <div onclick="playClickSound(); showHallasanNotice();" class="w-full h-full p-3 bg-slate-100 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-200 transition shadow-sm flex flex-col justify-center items-center" title="제주 중심 한라산">
+                            <div class="text-xl">⛰️</div>
+                            <div class="text-[10px] text-slate-500 mt-1">한라산</div>
+                        </div>
+                    </div>
+
+                    <div onclick="playClickSound(); selectRegion('동부')" class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl cursor-pointer hover:bg-emerald-100 transition shadow-sm">
+                        <div class="text-xs font-bold text-emerald-800">동부 (성산/구좌)</div>
+                        <div id="weather-east" class="text-base font-semibold mt-1">🔄 확인중...</div>
+                    </div>
+
+                    <div></div>
+                    <div onclick="playClickSound(); selectRegion('남부')" class="p-3 bg-blue-50 border border-blue-200 rounded-xl cursor-pointer hover:bg-blue-100 transition shadow-sm">
+                        <div class="text-xs font-bold text-blue-800">남부 (서귀포)</div>
+                        <div id="weather-south" class="text-base font-semibold mt-1">🔄 확인중...</div>
+                    </div>
+                    <div></div>
+                </div>
+
+                <div class="flex flex-wrap justify-center gap-2 mt-6 pt-4 border-t border-slate-100">
+                    <button onclick="playClickSound(); fetchKmaWeather()" class="px-3 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs rounded-md font-bold hover:bg-emerald-100">🛰️ 실시간 연동 복원</button>
+                    <button onclick="playClickSound(); forceWeather('맑음')" class="px-3 py-1 bg-slate-100 text-slate-600 text-xs rounded-md">☀️ 맑음 강제</button>
+                    <button onclick="playClickSound(); forceWeather('비')" class="px-3 py-1 bg-slate-100 text-slate-600 text-xs rounded-md">🌧️ 비 강제</button>
+                </div>
+            </div>
+
+            <h3 class="font-semibold text-slate-600 mb-3">상세 탐색할 지역 선택</h3>
+            <div class="grid grid-cols-2 gap-4">
+                <button onclick="playClickSound(); selectRegion('동부')" class="p-4 bg-white rounded-2xl shadow-sm border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50 transition font-medium text-slate-700">
+                    동부 (구좌, 성산, 표선)
+                </button>
+                <button onclick="playClickSound(); selectRegion('서부')" class="p-4 bg-white rounded-2xl shadow-sm border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50 transition font-medium text-slate-700">
+                    서부 (애월, 한림, 한경)
+                </button>
+                <button onclick="playClickSound(); selectRegion('남부')" class="p-4 bg-white rounded-2xl shadow-sm border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50 transition font-medium text-slate-700">
+                    남부 (서귀포, 중문)
+                </button>
+                <button onclick="playClickSound(); selectRegion('북부')" class="p-4 bg-white rounded-2xl shadow-sm border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50 transition font-medium text-slate-700">
+                    북부 (제주시, 조천)
+                </button>
+            </div>
+        </div>
+
+        <!-- [페이지 2] 맞춤 추천 후보 미리보기 화면 -->
+        <div id="page-2" class="hidden w-full">
+            <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 mb-4">
+                <div class="flex items-center justify-between mb-3">
+                    <button onclick="playClickSound(); goToPage1()" class="text-xs text-emerald-600 font-bold hover:underline">
+                        ← 지역 다시 선택하기
+                    </button>
+                    <span class="text-xs text-slate-400">Step 2 / 3</span>
+                </div>
+                <h3 id="result-title" class="font-bold text-emerald-700 text-xl mb-1"></h3>
+                <p id="filter-desc" class="text-xs text-slate-400 mb-4"></p>
+                
+                <div class="flex gap-2 mb-4">
+                    <button id="tab-all" onclick="playClickSound(); filterTab('전체')" class="flex-1 py-2 bg-emerald-600 text-white font-bold text-xs rounded-xl transition">✨ 날씨 추천형</button>
+                    <button id="tab-outdoor" onclick="playClickSound(); filterTab('실외')" class="flex-1 py-2 bg-slate-100 text-slate-600 font-bold text-xs rounded-xl hover:bg-slate-200 transition">☀️ 야외만</button>
+                    <button id="tab-indoor" onclick="playClickSound(); filterTab('실내')" class="flex-1 py-2 bg-slate-100 text-slate-600 font-bold text-xs rounded-xl hover:bg-slate-200 transition">☕ 실내만</button>
+                </div>
+                
+                <ul id="result-list" class="text-sm text-slate-600 space-y-2 mb-6 max-h-[300px] overflow-y-auto pr-1"></ul>
+                
+                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 mb-4 text-center">
+                    <div class="text-xs font-bold text-emerald-800 mb-2">🎯 토너먼트 진행 방식을 골라주세요!</div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="playClickSound(); startTournament('날씨맞춤')" class="py-2 bg-white text-emerald-700 border border-emerald-300 font-bold text-xs rounded-xl hover:bg-emerald-100 transition shadow-sm">날씨 맞춤형</button>
+                        <button onclick="playClickSound(); startTournament('실내집중')" class="py-2 bg-white text-emerald-700 border border-emerald-300 font-bold text-xs rounded-xl hover:bg-emerald-100 transition shadow-sm">아늑한 실내</button>
+                        <button onclick="playClickSound(); startTournament('모두')" class="py-2 bg-white text-emerald-700 border border-emerald-300 font-bold text-xs rounded-xl hover:bg-emerald-100 transition shadow-sm">전체 섞기</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- [페이지 3] 전체 화면 토너먼트 게임 진행 화면 -->
+        <div id="page-3-game" class="hidden w-full flex flex-col justify-center items-center">
+            <div class="w-full bg-white rounded-3xl p-6 shadow-lg border border-emerald-100 text-center">
+                <div class="flex items-center justify-between mb-2">
+                    <button onclick="playClickSound(); goToPage2()" class="text-xs text-slate-400 hover:text-slate-600 underline">
+                        ← 후보 목록으로
+                    </button>
+                    <span id="game-round-title" class="px-3 py-1 bg-emerald-100 text-emerald-800 font-bold text-xs rounded-full"></span>
+                </div>
+                
+                <h3 class="text-xl font-black text-slate-800 mt-2 mb-1">둘 중 더 가고 싶은 곳은?</h3>
+                <p class="text-xs text-slate-400 mb-6">마음에 드는 카드를 터치하세요!</p>
+                
+                <div class="grid grid-cols-1 gap-4">
+                    <!-- 카드 0 -->
+                    <div id="card-0" onclick="chooseCard(0)" class="p-5 bg-slate-50 border-2 border-slate-200 rounded-2xl cursor-pointer transition-all flex flex-col justify-center items-center shadow-sm relative active:scale-98 select-none">
+                        <span id="badge-0" class="absolute top-3 right-3 text-xs font-bold px-2.5 py-1 rounded"></span>
+                        <span id="name-0" class="font-bold text-slate-900 text-lg mb-1"></span>
+                        <span id="addr-0" class="text-xs text-slate-500 bg-white px-3 py-1 rounded-full border border-slate-200"></span>
+                    </div>
+
+                    <div class="text-xs font-black text-emerald-600 tracking-widest my-1">VS</div>
+
+                    <!-- 카드 1 -->
+                    <div id="card-1" onclick="chooseCard(1)" class="p-5 bg-slate-50 border-2 border-slate-200 rounded-2xl cursor-pointer transition-all flex flex-col justify-center items-center shadow-sm relative active:scale-98 select-none">
+                        <span id="badge-1" class="absolute top-3 right-3 text-xs font-bold px-2.5 py-1 rounded"></span>
+                        <span id="name-1" class="font-bold text-slate-900 text-lg mb-1"></span>
+                        <span id="addr-1" class="text-xs text-slate-500 bg-white px-3 py-1 rounded-full border border-slate-200"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- [페이지 3-완료] 최종 우승 결과 화면 -->
+        <div id="page-3-winner" class="hidden w-full flex flex-col justify-center items-center">
+            <div class="w-full bg-white rounded-3xl p-8 shadow-lg border border-emerald-200 text-center">
+                <div class="text-4xl mb-2">🎉</div>
+                <h3 class="text-xl font-bold text-emerald-800 mb-1">오늘의 최종 제주 관광 픽!</h3>
+                <p class="text-xs text-slate-400 mb-6">치열한 토너먼트를 뚫고 선택된 영광의 장소입니다.</p>
+                
+                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 mb-6">
+                    <div id="winner-name" class="text-2xl font-black text-emerald-700 mb-2"></div>
+                    <div id="winner-addr" class="text-xs text-slate-600"></div>
+                </div>
+
+                <button onclick="playClickSound(); resetGame()" class="w-full py-3 bg-emerald-600 text-white font-bold text-sm rounded-xl shadow hover:bg-emerald-700 transition">
+                    🔄 처음으로 돌아가기
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="text-center py-4 text-xs text-slate-400 border-t border-slate-200">
+        날씨 따라 고르는 제주 관광 픽! Project
+    </footer>
+
+    <script>
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playClickSound() {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(200, audioCtx.currentTime + 0.05);
+
+            gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.05);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.05);
+        }
+
+        function playTaDaSound() {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            const notes = [523.25, 659.25, 783.99, 1046.50];
+            notes.forEach((freq, index) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + index * 0.1);
+
+                gain.gain.setValueAtTime(0.2, audioCtx.currentTime + index * 0.1);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + index * 0.1 + 0.3);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.start(audioCtx.currentTime + index * 0.1);
+                osc.stop(audioCtx.currentTime + index * 0.1 + 0.3);
+            });
+        }
+
+        let hallasanTimeout = null;
+        function showHallasanNotice() {
+            const tooltip = document.getElementById('hallasan-tooltip');
+            tooltip.classList.remove('hidden');
+            
+            setTimeout(() => {
+                tooltip.classList.remove('opacity-0');
+                tooltip.classList.add('opacity-100');
+            }, 10);
+
+            if (hallasanTimeout) clearTimeout(hallasanTimeout);
+
+            hallasanTimeout = setTimeout(() => {
+                tooltip.classList.remove('opacity-100');
+                tooltip.classList.add('opacity-0');
+                setTimeout(() => tooltip.classList.add('hidden'), 300);
+            }, 1500);
+        }
+
+        const jejuSpots = [
+            // 서부
+            { "관광지명": "협재해수욕장", "소재지도로명주소": "제주 제주시 한림읍 협재리", "권역": "서부", "실내외구분": "실외" },
+            { "관광지명": "금능해수욕장", "소재지도로명주소": "제주 제주시 한림읍 금능길 119", "권역": "서부", "실내외구분": "실외" },
+            { "관광지명": "한림공원", "소재지도로명주소": "제주 제주시 한림읍 한림로 300", "권역": "서부", "실내외구분": "실내" },
+            { "관광지명": "오설록 티 뮤지엄", "소재지도로명주소": "제주 서귀포시 안덕면 신화역사로 15", "권역": "서부", "실내외구분": "실내" },
+            { "관광지명": "앤트러사이트 제주", "소재지도로명주소": "제주 제주시 한림읍 한림로 564", "권역": "서부", "실내외구분": "실내" },
+            { "관광지명": "군산오름", "소재지도로명주소": "제주 서귀포시 안덕면 창천리 564", "권역": "서부", "실내외구분": "실외" },
+            { "관광지명": "금오름", "소재지도로명주소": "제주 제주시 한림읍 금악리 산1-1", "권역": "서부", "실내외구분": "실외" },
+            { "관광지명": "안덕계곡", "소재지도로명주소": "제주 서귀포시 안덕면 일주서로 1524", "권역": "서부", "실내외구분": "실외" },
+            { "관광지명": "본태박물관", "소재지도로명주소": "제주 서귀포시 안덕면 산록남로762번길 69", "권역": "서부", "실내외구분": "실내" },
+            { "관광지명": "곽지해수욕장", "소재지도로명주소": "제주 제주시 애월읍 애월원당길", "권역": "서부", "실내외구분": "실외" },
+            { "관광지명": "항파두리항몽유적지", "소재지도로명주소": "제주 제주시 애월읍 항파두리로 50", "권역": "서부", "실내외구분": "실외" },
+            { "관광지명": "새별오름", "소재지도로명주소": "제주 제주시 애월읍 봉성리 산 35-8", "권역": "서부", "실내외구분": "실외" },
+            { "관광지명": "제주한림 실내소품샵 '그리고제주'", "소재지도로명주소": "제주 제주시 한림읍 한림로 393", "권역": "서부", "실내외구분": "실내" },
+            { "관광지명": "애월 랜디스도넛 실내카페", "소재지도로명주소": "제주 제주시 애월읍 애월해안로 276", "권역": "서부", "실내외구분": "실내" },
+
+            // 동부
+            { "관광지명": "성산일출봉", "소재지도로명주소": "제주 서귀포시 성산읍 일출로 284-12", "권역": "동부", "실내외구분": "실외" },
+            { "관광지명": "함덕해수욕장", "소재지도로명주소": "제주 제주시 조천읍 조함해안로 525", "권역": "동부", "실내외구분": "실외" },
+            { "관광지명": "월정리해변", "소재지도로명주소": "제주 제주시 구좌읍 월정리 33-3", "권역": "동부", "실내외구분": "실외" },
+            { "관광지명": "김녕해수욕장", "소재지도로명주소": "제주 제주시 구좌읍 김녕로 209", "권역": "동부", "실내외구분": "실외" },
+            { "관광지명": "용눈이오름", "소재지도로명주소": "제주 제주시 구좌읍 종달리 산 28", "권역": "동부", "실내외구분": "실외" },
+            { "관광지명": "거문오름", "소재지도로명주소": "제주 제주시 조천읍 선교로 569-36", "권역": "동부", "실내외구분": "실내" },
+            { "관광지명": "런던베이글뮤지엄 제주점", "소재지도로명주소": "제주 제주시 구좌읍 동복로 85번길 18", "권역": "동부", "실내외구분": "실내" },
+            { "관광지명": "아쿠아플라넷 제주", "소재지도로명주소": "제주 서귀포시 성산읍 섭지코지로 95", "권역": "동부", "실내외구분": "실내" },
+            { "관광지명": "오드랑베이커리", "소재지도로명주소": "제주 제주시 조천읍 조함해안로 552", "권역": "동부", "실내외구분": "실내" },
+
+            // 남부
+            { "관광지명": "한라산국립공원", "소재지도로명주소": "제주 서귀포시 토평동 산15-1", "권역": "남부", "실내외구분": "실외" },
+            { "관광지명": "중문색달해수욕장", "소재지도로명주소": "제주 서귀포시 색달동 3039", "권역": "남부", "실내외구분": "실외" },
+            { "관광지명": "고살리숲길", "소재지도로명주소": "제주 서귀포시 남원읍 하례리 산 542", "권역": "남부", "실내외구분": "실외" },
+            { "관광지명": "스타벅스 제주중문점", "소재지도로명주소": "제주 서귀포시 중문관광로 72번길 34", "권역": "남부", "실내외구분": "실내" },
+            { "관광지명": "소품샵 '제주에오길'", "소재지도로명주소": "제주 서귀포시 태평로 434", "권역": "남부", "실내외구분": "실내" },
+            { "관광지명": "서귀포매일올레시장", "소재지도로명주소": "제주 서귀포시 중앙로62번길 18", "권역": "남부", "실내외구분": "실외" },
+
+            // 북부
+            { "관광지명": "제주절물자연휴양림", "소재지도로명주소": "제주 제주시 명림로 584", "권역": "북부", "실내외구분": "실외" },
+            { "관광지명": "이호테우해수욕장", "소재지도로명주소": "제주 제주시 이호일동 1665-13", "권역": "북부", "실내외구분": "실외" },
+            { "관광지명": "도두봉", "소재지도로명주소": "제주 제주시 도두일동 산 1", "권역": "북부", "실내외구분": "실외" },
+            { "관광지명": "민속자연사박물관", "소재지도로명주소": "제주 제주시 삼성로 40", "권역": "북부", "실내외구분": "실내" },
+            { "관광지명": "국립제주박물관", "소재지도로명주소": "제주 제주시 일주동로 17", "권역": "북부", "실내외구분": "실내" },
+            { "관광지명": "제주아일랜드 실내소품샵", "소재지도로명주소": "제주 제주시 중앙로 60", "권역": "북부", "실내외구분": "실내" },
+            { "관광지명": "제주동문시장", "소재지도로명주소": "제주 제주시 관덕로14길 20", "권역": "북부", "실내외구분": "실외" }
+        ];
+
+        let currentWeather = '맑음';
+        let lastSelectedRegion = '';
+        let baseRegionSpots = [];   
+        let currentCandidates = []; 
+        let tournamentRound = [];   
+        let nextRoundWinners = [];  
+        let matchIndex = 0;         
+
+        const apiKey = "azie5APCJJcj2cZy6jtR0vZI0W6lu9pVj9btk55MHCfNnguvPTPq3zlBWgPH9l0SclWbh%2Fcg090F3h2mYw8mHw%3D%3D";
+
+        window.onload = function() {
+            fetchKmaWeather();
+        };
+
+        async function fetchKmaWeather() {
+            const now = new Date();
+            let year = now.getFullYear();
+            let month = now.getMonth() + 1;
+            let date = now.getDate();
+            let hours = now.getHours();
+
+            let baseDate = "";
+            let baseTime = "";
+
+            if (hours < 2) {
+                const yesterday = new Date(now.setDate(now.getDate() - 1));
+                year = yesterday.getFullYear();
+                month = yesterday.getMonth() + 1;
+                date = yesterday.getDate();
+                baseTime = "2300";
+            } else if (hours < 5)  { baseTime = "0200"; }
+            else if (hours < 8)  { baseTime = "0500"; }
+            else if (hours < 11) { baseTime = "0800"; }
+            else if (hours < 14) { baseTime = "1100"; }
+            else if (hours < 17) { baseTime = "1400"; }
+            else if (hours < 20) { baseTime = "1700"; }
+            else if (hours < 23) { baseTime = "2000"; }
+            else { baseTime = "2300"; }
+
+            baseDate = `${year}${String(month).padStart(2, '0')}${String(date).padStart(2, '0')}`;
+            const nx = 52, ny = 38;
+
+            const url = `https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getVilageFcst?serviceKey=${apiKey}&pageNo=1&numOfRows=15&dataType=JSON&base_date=${baseDate}&base_time=${baseTime}&nx=${nx}&ny=${ny}`;
+
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                if (data.response && data.response.body && data.response.body.items) {
+                    const items = data.response.body.items.item;
+                    let ptyValue = "0";
+                    items.forEach(item => {
+                        if (item.category === 'PTY') ptyValue = item.fcstValue;
+                    });
+
+                    if (ptyValue !== "0" && ptyValue !== "4") {
+                        updateWeatherUIDisplay('비');
+                    } else {
+                        updateWeatherUIDisplay('맑음');
+                    }
+
+                    const currentTimeNow = new Date();
+                    const timeStr = `${currentTimeNow.getHours().toString().padStart(2, '0')}:${currentTimeNow.getMinutes().toString().padStart(2, '0')} 기준`;
+                    document.getElementById('update-time').innerText = timeStr;
+                    
+                    const badge = document.getElementById('sync-badge');
+                    badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> 기상청 실시간 연동 완료`;
+                } else {
+                    throw new Error("데이터 수신 실패");
+                }
+
+            } catch (error) {
+                updateWeatherUIDisplay('맑음');
+                document.getElementById('update-time').innerText = "연동 확인 필요";
+            }
+        }
+
+        function updateWeatherUIDisplay(type) {
+            currentWeather = type;
+            const icon = (type === '맑음') ? '☀️ 맑음' : '🌧️ 비';
+            
+            document.getElementById('weather-north').innerText = icon;
+            document.getElementById('weather-west').innerText = icon;
+            document.getElementById('weather-east').innerText = icon;
+            document.getElementById('weather-south').innerText = icon;
+        }
+
+        function forceWeather(type) {
+            updateWeatherUIDisplay(type);
+            document.getElementById('update-time').innerText = "수동 강제 설정됨";
+            const badge = document.getElementById('sync-badge');
+            badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span> 수동 모드 (${type})`;
+        }
+
+        function showPage(pageId) {
+            document.getElementById('page-1').classList.add('hidden');
+            document.getElementById('page-2').classList.add('hidden');
+            document.getElementById('page-3-game').classList.add('hidden');
+            document.getElementById('page-3-winner').classList.add('hidden');
+            document.getElementById(pageId).classList.remove('hidden');
+        }
+
+        function goToPage1() { showPage('page-1'); }
+        function goToPage2() { showPage('page-2'); }
+
+        function selectRegion(regionName) {
+            lastSelectedRegion = regionName;
+            baseRegionSpots = jejuSpots.filter(spot => spot.권역 === regionName);
+
+            filterTab('전체');
+            showPage('page-2');
+        }
+
+        function filterTab(type) {
+            ['all', 'outdoor', 'indoor'].forEach(t => {
+                const btn = document.getElementById(`tab-${t}`);
+                btn.className = "flex-1 py-2 bg-slate-100 text-slate-600 font-bold text-xs rounded-xl hover:bg-slate-200 transition";
+            });
+
+            if (type === '전체') {
+                document.getElementById('tab-all').className = "flex-1 py-2 bg-emerald-600 text-white font-bold text-xs rounded-xl transition";
+                if (currentWeather === '맑음') {
+                    currentCandidates = baseRegionSpots; 
+                } else {
+                    let indoor = baseRegionSpots.filter(s => s.실내외구분 === '실내');
+                    currentCandidates = indoor.length >= 3 ? indoor : baseRegionSpots;
+                }
+            } else if (type === '실외') {
+                document.getElementById('tab-outdoor').className = "flex-1 py-2 bg-emerald-600 text-white font-bold text-xs rounded-xl transition";
+                currentCandidates = baseRegionSpots.filter(s => s.실내외구분 === '실외');
+            } else if (type === '실내') {
+                document.getElementById('tab-indoor').className = "flex-1 py-2 bg-emerald-600 text-white font-bold text-xs rounded-xl transition";
+                currentCandidates = baseRegionSpots.filter(s => s.실내외구분 === '실내');
+            }
+
+            const resultTitle = document.getElementById('result-title');
+            const filterDesc = document.getElementById('filter-desc');
+            const resultList = document.getElementById('result-list');
+
+            resultTitle.innerText = `📍 [${lastSelectedRegion} 지역] 맞춤 추천 후보 (${currentCandidates.length}개)`;
+            filterDesc.innerText = `✨ 현재 ${type} 보기 적용됨 (실시간 날씨: ${currentWeather})`;
+
+            resultList.innerHTML = "";
+            if (currentCandidates.length === 0) {
+                resultList.innerHTML = `<li class="text-center text-slate-400 py-4">조건에 맞는 장소가 없습니다. 다른 탭을 눌러보세요!</li>`;
+                return;
+            }
+
+            currentCandidates.forEach(spot => {
+                const li = document.createElement('li');
+                li.className = "flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-100";
+                li.innerHTML = `<span>• <b>${spot.관광지명}</b> <br><span class="text-xs text-slate-400">${spot.소재지도로명주소}</span></span> <span class="text-xs font-bold px-2 py-1 rounded ${spot.실내외구분 === '실내' ? 'bg-indigo-100 text-indigo-700' : 'bg-amber-100 text-amber-700'}">${spot.실내외구분}</span>`;
+                resultList.appendChild(li);
+            });
+        }
+
+        function startTournament(styleType) {
+            let pool = [...currentCandidates];
+
+            if (styleType === '실내집중') {
+                let indoorPool = baseRegionSpots.filter(s => s.실내외구분 === '실내');
+                if (indoorPool.length >= 2) pool = indoorPool;
+            } else if (styleType === '모두') {
+                pool = baseRegionSpots;
+            }
+
+            if (pool.length < 2) {
+                alert("토너먼트를 진행할 후보가 부족합니다. 다른 필터나 스타일을 선택해주세요!");
+                return;
+            }
+
+            tournamentRound = pool.sort(() => Math.random() - 0.5);
+            nextRoundWinners = [];
+            matchIndex = 0;
+
+            showPage('page-3-game');
+            showNextMatch();
+        }
+
+        function resetCardStyles() {
+            [0, 1].forEach(idx => {
+                const card = document.getElementById(`card-${idx}`);
+                card.className = "p-5 bg-slate-50 border-2 border-slate-200 rounded-2xl cursor-pointer transition-all flex flex-col justify-center items-center shadow-sm relative active:scale-98 select-none";
+            });
+        }
+
+        function showNextMatch() {
+            resetCardStyles();
+
+            if (matchIndex >= tournamentRound.length) {
+                if (nextRoundWinners.length === 1) {
+                    showWinner(nextRoundWinners[0]);
+                    return;
+                }
+                tournamentRound = [...nextRoundWinners].sort(() => Math.random() - 0.5);
+                nextRoundWinners = [];
+                matchIndex = 0;
+            }
+
+            if (matchIndex === tournamentRound.length - 1) {
+                nextRoundWinners.push(tournamentRound[matchIndex]);
+                matchIndex++;
+                showNextMatch();
+                return;
+            }
+
+            const spotA = tournamentRound[matchIndex];
+            const spotB = tournamentRound[matchIndex + 1];
+
+            const currentMatchNum = Math.floor(matchIndex / 2) + 1;
+            const totalMatchInRound = Math.ceil(tournamentRound.length / 2);
+
+            document.getElementById('game-round-title').innerText = `🔥 ${tournamentRound.length}강전 (${currentMatchNum} / ${totalMatchInRound} 경기)`;
+
+            // 카드 0
+            document.getElementById('name-0').innerText = spotA.관광지명;
+            document.getElementById('addr-0').innerText = `📍 ${spotA.소재지도로명주소}`;
+            const badge0 = document.getElementById('badge-0');
+            badge0.innerText = spotA.실내외구분;
+            badge0.className = `absolute top-3 right-3 text-xs font-bold px-2.5 py-1 rounded-full ${spotA.실내외구분 === '실내' ? 'bg-indigo-100 text-indigo-700' : 'bg-amber-100 text-amber-700'}`;
+
+            // 카드 1
+            document.getElementById('name-1').innerText = spotB.관광지명;
+            document.getElementById('addr-1').innerText = `📍 ${spotB.소재지도로명주소}`;
+            const badge1 = document.getElementById('badge-1');
+            badge1.innerText = spotB.실내외구분;
+            badge1.className = `absolute top-3 right-3 text-xs font-bold px-2.5 py-1 rounded-full ${spotB.실내외구분 === '실내' ? 'bg-indigo-100 text-indigo-700' : 'bg-amber-100 text-amber-700'}`;
+        }
+
+        let isSelecting = false;
+        function chooseCard(choiceIndex) {
+            if (isSelecting) return;
+            isSelecting = true;
+
+            playClickSound();
+
+            // 선택한 카드에 잠깐 녹색 강조 피드백 부여
+            const selectedCard = document.getElementById(`card-${choiceIndex}`);
+            selectedCard.className = "p-5 bg-emerald-50 border-2 border-emerald-500 rounded-2xl cursor-pointer transition-all flex flex-col justify-center items-center shadow-md relative select-none scale-102";
+
+            const winnerSpot = tournamentRound[matchIndex + choiceIndex];
+            nextRoundWinners.push(winnerSpot);
+            matchIndex += 2;
+
+            // 0.15초 뒤 강조 효과를 깨끗이 지우고 다음 매치업으로 전환
+            setTimeout(() => {
+                showNextMatch();
+                isSelecting = false;
+            }, 150);
+        }
+
+        function showWinner(winner) {
+            showPage('page-3-winner');
+            document.getElementById('winner-name').innerText = winner.관광지명;
+            document.getElementById('winner-addr').innerText = `📍 주소: ${winner.소재지도로명주소} (${winner.실내외구분} 장소)`;
+            
+            playTaDaSound();
+        }
+
+        function resetGame() {
+            showPage('page-1');
+        }
+    </script>
+
+</body>
+</html>
